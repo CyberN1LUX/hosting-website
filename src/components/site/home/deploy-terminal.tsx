@@ -2,7 +2,6 @@ import { Pause, Play, RotateCw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { DemoChip } from "../shell";
 import { useTheme } from "../theme";
 
 const LINES: { text: string; tone?: "cmd" | "ok" | "dim" }[] = [
@@ -72,7 +71,6 @@ export function DeployTerminal() {
       <div ref={box} className="cx-card overflow-hidden bg-card">
         <div className="flex flex-wrap items-center gap-3 border-b px-5 py-3">
           <span className="cx-label">Live deploy</span>
-          <DemoChip>Demo run</DemoChip>
           <div className="ml-auto flex gap-2">
             {!done && !reduced && (
               <Button size="xs" variant="secondary" onClick={() => setPlaying((p) => !p)}>

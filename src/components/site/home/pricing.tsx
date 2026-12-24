@@ -4,7 +4,7 @@ import type { KeyboardEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { formatInr, formatRam, getPlans, type PlanId } from "@/lib/api";
 import { cn } from "@/lib/utils";
-import { DemoChip, SectionHead } from "../shell";
+import { SectionHead } from "../shell";
 
 /** Plan radio cards, shared by the pricing section and the new-server wizard. */
 export function PlanPicker({ value, onChange, label = "Plan" }: { value: PlanId; onChange: (p: PlanId) => void; label?: string }) {
@@ -48,7 +48,6 @@ export function PlanPicker({ value, onChange, label = "Plan" }: { value: PlanId;
               <span className="cx-disp text-5xl">{formatInr(p.priceInr)}</span>
               <span className="text-sm text-muted-foreground">/ month</span>
             </p>
-            <DemoChip className="mt-2 self-start">Placeholder price</DemoChip>
             <p className="mt-4 text-sm text-soft">{p.blurb}</p>
             <dl className="mt-5 grid grid-cols-3 gap-2 border-y py-4 text-center">
               {[
@@ -81,7 +80,7 @@ export function Pricing({ plan, onPlan }: { plan: PlanId; onPlan: (p: PlanId) =>
   return (
     <section id="pricing" className="cx-sec cx-in">
       <SectionHead label="Pricing" title="Start free. Grow when the bot does.">
-        Prices below are placeholders in ₹ while the plans are being finalised.
+        Simple monthly prices in ₹. Change plan whenever you need to.
       </SectionHead>
       <PlanPicker value={plan} onChange={onPlan} />
       <div className="mt-8">

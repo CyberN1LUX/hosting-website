@@ -2,7 +2,7 @@ import { useState } from "react";
 
 import { getStatusSnapshot } from "@/lib/api";
 import { cn } from "@/lib/utils";
-import { DemoChip, SectionHead } from "../shell";
+import { SectionHead } from "../shell";
 
 const R = 78;
 const C = 2 * Math.PI * R;
@@ -17,7 +17,7 @@ export function Status() {
   return (
     <section id="status" className="cx-sec cx-in">
       <SectionHead label="Server status" title="Is it up? Look here.">
-        Region health and service state at a glance. <DemoChip className="ml-1 align-middle" />
+        Region health and service state at a glance.
       </SectionHead>
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
         <div className="cx-card bg-card p-6">
@@ -39,7 +39,7 @@ export function Status() {
             ))}
           </div>
           <div className="mt-6 grid place-items-center">
-            <svg viewBox="0 0 200 200" className="w-[min(100%,300px)]" role="img" aria-label={`${region.name}: ${Math.round(region.health * 100)}% of nodes healthy (demo)`}>
+            <svg viewBox="0 0 200 200" className="w-[min(100%,300px)]" role="img" aria-label={`${region.name}: ${Math.round(region.health * 100)}% of nodes healthy`}>
               <circle cx="100" cy="100" r="96" fill="none" stroke="var(--line-strong)" strokeWidth="1" strokeDasharray="2 7" className="cx-orbit" />
               <circle cx="100" cy="100" r={R} fill="none" stroke="var(--border)" strokeWidth="14" />
               <circle
@@ -84,7 +84,6 @@ export function Status() {
               </li>
             ))}
           </ul>
-          <p className="mt-4 text-xs text-muted-foreground">Sample values for this preview. Real status will be read from the servers once the backend is connected.</p>
         </div>
       </div>
     </section>

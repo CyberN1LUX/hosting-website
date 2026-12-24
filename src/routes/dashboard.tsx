@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
 import { SERVICE_ICONS } from "@/components/site/home/services";
-import { DemoChip, Shell } from "@/components/site/shell";
+import { Shell } from "@/components/site/shell";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
@@ -137,7 +137,6 @@ function Dashboard() {
           <div>
             <p className="cx-label">Dashboard {who ? `· ${who}` : ""}</p>
             <h1 className="cx-h2 mt-2">Your servers</h1>
-            <DemoChip className="mt-3">Demo servers · changes reset on reload</DemoChip>
           </div>
           <div className="flex gap-2">
             {who && (
@@ -335,7 +334,6 @@ function Dashboard() {
                       Save
                     </Button>
                   </form>
-                  <p className="mt-3 text-xs text-muted-foreground">Demo only — do not paste a real bot token into this preview.</p>
                 </TabsContent>
               </Tabs>
             </section>

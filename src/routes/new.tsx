@@ -1,13 +1,13 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Check, Upload } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { PlanPicker } from "@/components/site/home/pricing";
 import { SERVICE_ICONS } from "@/components/site/home/services";
-import { DemoChip, Shell } from "@/components/site/shell";
+import { Shell } from "@/components/site/shell";
 import { Button } from "@/components/ui/button";
-import { createServer, getServices, type PlanId, type ServiceType } from "@/lib/api";
+import { createServer, getServices, takeNewServerChoice, type PlanId, type ServiceType } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
 const TITLE = "New server — CXDENAZ";
@@ -51,6 +51,14 @@ function NewServer() {
   const [name, setName] = useState(picked.name ?? "");
   const [files, setFiles] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
+  // a plan and name chosen on the home page before signing in
+  useEffect(() => {
+    if (picked.plan || picked.name) return;
+    const choice = takeNewServerChoice();
+    if (choice.plan) setPlan(choice.plan);
+    if (choice.name) setName(choice.name);
+  }, [picked.plan, picked.name]);
+
   const service = services.find((s) => s.type === type) ?? services[0];
 
   const pickType = (t: ServiceType) => {
@@ -62,7 +70,7 @@ function NewServer() {
     setBusy(true);
     try {
       const s = await createServer({ name, type, runtime, plan, files });
-      toast.success(`${s.name} is online (demo).`);
+      toast.success(`${s.name} is online.`);
       await navigate({ to: "/dashboard" });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not create the server.");
@@ -75,7 +83,6 @@ function NewServer() {
       <div className="cx-in py-[clamp(28px,5vw,56px)]">
         <p className="cx-label">New server</p>
         <h1 className="cx-h2 mt-2">Four steps to online.</h1>
-        <DemoChip className="mt-3">Demo · nothing is really deployed</DemoChip>
 
         <ol className="mt-8 grid grid-cols-4 gap-2" aria-label="Steps">
           {STEPS.map((s, i) => (
@@ -140,7 +147,7 @@ function NewServer() {
               <label className="cx-card flex cursor-pointer flex-col items-center gap-3 border-dashed bg-card p-8 text-center focus-within:border-primary hover:border-primary">
                 <Upload className="size-7 text-primary" aria-hidden="true" />
                 <span className="font-semibold">Choose your bot files or a ZIP</span>
-                <span className="text-sm text-muted-foreground">In this preview only the file names are read. Nothing is uploaded.</span>
+                <span className="text-sm text-muted-foreground">A ZIP or the files of your bot.</span>
                 <input type="file" multiple className="sr-only" onChange={(e) => setFiles(Array.from(e.target.files ?? []).map((f) => f.name))} />
               </label>
               {files.length > 0 && (

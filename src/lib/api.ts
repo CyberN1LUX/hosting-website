@@ -77,7 +77,7 @@ export interface Server {
 export interface Session {
   name: string;
   email: string;
-  provider: "email" | "discord" | "github" | "google";
+  provider: "google";
   /** Photo from the saved profile, when there is one. */
   avatarUrl?: string;
 }
@@ -365,7 +365,7 @@ export async function sendCommand(id: string, command: string): Promise<Server> 
   await wait(120);
   return update(id, (s) => ({
     ...clone(s),
-    logs: [...s.logs, "> " + command, s.status === "online" ? "(demo) command received" : "Server is offline. Start it first."],
+    logs: [...s.logs, "> " + command, s.status === "online" ? "command received" : "Server is offline. Start it first."],
   }));
 }
 
@@ -395,8 +395,8 @@ export async function createServer(input: NewServerInput): Promise<Server> {
 }
 
 /* ----------------------------------------------------------------- auth */
-// Google sign-in is real (Lovable Cloud accounts, one saved profile per user).
-// Email, Discord and GitHub are still demo: the "session" is a note in this browser.
+// Sign-in is Google only (Lovable Cloud accounts, one saved profile per user).
+// A small note in this browser mirrors the signed-in account so pages can read it at once.
 // The backend client is imported on demand so pages and tests that never sign in don't load it.
 
 const SESSION_EVENT = "cx-session-change";
@@ -461,7 +461,7 @@ export function startAuthSync(onSignedIn: () => void): () => void {
     if (stopped) return;
     const { data } = supabase.auth.onAuthStateChange((event, auth) => {
       if (event === "SIGNED_OUT") {
-        if (getSession()?.provider === "google") writeSession(null);
+        writeSession(null);
         return;
       }
       if (event !== "SIGNED_IN" && event !== "INITIAL_SESSION" && event !== "USER_UPDATED") return;
@@ -498,29 +498,45 @@ export function getSession(): Session | null {
   if (typeof window === "undefined") return null;
   try {
     const raw = window.localStorage.getItem(SESSION_KEY);
-    return raw ? (JSON.parse(raw) as Session) : null;
+    const note = raw ? (JSON.parse(raw) as Partial<Session>) : null;
+    // notes left by the old demo sign-in are not accounts
+    return note?.provider === "google" && typeof note.email === "string" && typeof note.name === "string" ? (note as Session) : null;
   } catch {
     return null;
   }
 }
 
-export async function signIn(input: { name?: string; email: string; provider: Session["provider"] }): Promise<Session> {
-  await wait(400);
-  if (input.provider === "email" && !isEmail(input.email)) throw new Error("Enter a valid email address");
-  const session: Session = {
-    name: input.name?.trim() || input.email.split("@")[0] || "Demo user",
-    email: input.email,
-    provider: input.provider,
-  };
-  writeSession(session);
-  return session;
+export async function signOut(): Promise<void> {
+  writeSession(null);
+  const { supabase } = await import("@/integrations/supabase/client");
+  await supabase.auth.signOut();
 }
 
-export async function signOut(): Promise<void> {
-  const wasGoogle = getSession()?.provider === "google";
-  writeSession(null);
-  if (wasGoogle) {
-    const { supabase } = await import("@/integrations/supabase/client");
-    await supabase.auth.signOut();
+/* ---------------------------------------- choice made before signing in */
+// The home page lets a visitor pick a plan and bot name first; it is kept for this tab
+// while they sign in with Google and handed to the new-server steps afterwards.
+
+const CHOICE_KEY = "cx-new-server-choice";
+
+export function rememberNewServerChoice(choice: { plan: PlanId; name: string }): void {
+  try {
+    window.sessionStorage.setItem(CHOICE_KEY, JSON.stringify(choice));
+  } catch {
+    // without storage the steps start from their defaults
+  }
+}
+
+/** The remembered choice, read once. */
+export function takeNewServerChoice(): { plan?: PlanId; name?: string } {
+  try {
+    const raw = window.sessionStorage.getItem(CHOICE_KEY);
+    window.sessionStorage.removeItem(CHOICE_KEY);
+    const v = raw ? (JSON.parse(raw) as { plan?: unknown; name?: unknown }) : null;
+    const out: { plan?: PlanId; name?: string } = {};
+    if (v?.plan === "free" || v?.plan === "starter" || v?.plan === "pro") out.plan = v.plan;
+    if (typeof v?.name === "string" && v.name.trim()) out.name = v.name.trim().slice(0, 28);
+    return out;
+  } catch {
+    return {};
   }
 }

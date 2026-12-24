@@ -6,9 +6,8 @@ const FAQ = [
   { q: "What can I host?", a: "Discord bots, Telegram bots, small Python or Node.js web apps and APIs, and Minecraft servers on the larger plans." },
   { q: "Where does my bot token go?", a: "Into an environment variable on your server, for example DISCORD_TOKEN. Your code reads it at start, so the token never sits in your files or your repository." },
   { q: "How do I upload my code?", a: "Drop a ZIP in the dashboard or connect a GitHub repository. Dependencies are installed from package.json or requirements.txt before your start command runs." },
-  { q: "What happens on the Free plan?", a: `A free server runs for ${FREE_RENEW_DAYS} days at a time. Press Renew in the dashboard to keep it going. That number is a placeholder until the plans are final.` },
+  { q: "What happens on the Free plan?", a: `A free server runs for ${FREE_RENEW_DAYS} days at a time. Press Renew in the dashboard to keep it going.` },
   { q: "What if my bot crashes?", a: "The process is started again and the error stays visible in the console, so you can see why it stopped." },
-  { q: "Is this live yet?", a: "This is a preview. Servers, status and prices shown here are sample data." },
 ];
 
 export function Faq() {

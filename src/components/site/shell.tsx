@@ -136,9 +136,6 @@ function Footer() {
           </a>
         </nav>
       </div>
-      <div className="cx-in pb-6">
-        <p className="cx-label text-muted-foreground">Preview build · sample data is demo only</p>
-      </div>
     </footer>
   );
 }

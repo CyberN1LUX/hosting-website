@@ -1,9 +1,8 @@
 import { useNavigate } from "@tanstack/react-router";
 import { useMemo, useRef, useState, type CSSProperties, type FormEvent } from "react";
-import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { isEmail, planById, serverIdFor, signIn, type PlanId } from "@/lib/api";
+import { getSession, planById, rememberNewServerChoice, serverIdFor, type PlanId } from "@/lib/api";
 import { bubbleCss } from "@/lib/bubbles";
 import { LogoMark } from "../logo";
 import { SectionHead } from "../shell";
@@ -13,31 +12,20 @@ export function SignupCard({ plan }: { plan: PlanId }) {
   const { colors, reduced } = useTheme();
   const navigate = useNavigate();
   const [bot, setBot] = useState("");
-  const [email, setEmail] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
   const card = useRef<HTMLDivElement | null>(null);
   const bg = useMemo(() => bubbleCss(808, colors, 60, 54), [colors]);
   const name = bot.trim() || "my-first-bot";
-  const id = serverIdFor(name, email);
+  const id = serverIdFor(name, plan);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!isEmail(email)) {
-      setError("Enter a valid email address.");
+    const typed = bot.trim();
+    if (getSession()) {
+      await navigate({ to: "/new", search: typed ? { plan, name: typed } : { plan } });
       return;
     }
-    setError("");
-    setBusy(true);
-    try {
-      await signIn({ email, provider: "email" });
-      toast.success("Demo account ready. Nothing was sent anywhere.");
-      await navigate({ to: "/new", search: bot.trim() ? { plan, name: bot.trim() } : { plan } });
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not sign up.");
-    } finally {
-      setBusy(false);
-    }
+    rememberNewServerChoice({ plan, name: typed });
+    await navigate({ to: "/signup" });
   };
 
   return (
@@ -45,7 +33,7 @@ export function SignupCard({ plan }: { plan: PlanId }) {
       <div className="grid gap-10 lg:grid-cols-2 lg:items-center">
         <div>
           <SectionHead label="Sign up" title="Name your bot. Get a server.">
-            Type a name and your email and watch the server card fill in.
+            Type a name and watch the server card fill in.
           </SectionHead>
           <form onSubmit={submit} className="max-w-md space-y-4" noValidate>
             <div>
@@ -54,31 +42,9 @@ export function SignupCard({ plan }: { plan: PlanId }) {
               </label>
               <input id="su-bot" className="cx-field" placeholder="my-first-bot" value={bot} maxLength={28} onChange={(e) => setBot(e.target.value)} autoComplete="off" />
             </div>
-            <div>
-              <label htmlFor="su-email" className="cx-label mb-2 block">
-                Email
-              </label>
-              <input
-                id="su-email"
-                type="email"
-                className="cx-field"
-                placeholder="you@example.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                autoComplete="email"
-                aria-invalid={error ? true : undefined}
-                aria-describedby={error ? "su-err" : undefined}
-              />
-              {error && (
-                <p id="su-err" role="alert" className="mt-2 text-sm text-destructive">
-                  {error}
-                </p>
-              )}
-            </div>
-            <Button type="submit" size="lg" disabled={busy}>
-              {busy ? "Creating…" : "Create my server"}
+            <Button type="submit" size="lg">
+              Create my server
             </Button>
-            <p className="text-xs text-muted-foreground">Demo sign-up: this preview stores your details only in this browser.</p>
           </form>
         </div>
         <div
