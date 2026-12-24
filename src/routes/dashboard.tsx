@@ -12,6 +12,7 @@ import {
   deleteEnvVar,
   formatRam,
   getSession,
+  onSessionChange,
   listServers,
   planById,
   renewServer,
@@ -102,7 +103,11 @@ function Dashboard() {
   const logEnd = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => setServers(initial), [initial]);
-  useEffect(() => setWho(getSession()?.name ?? null), []);
+  useEffect(() => {
+    const read = () => setWho(getSession()?.name ?? null);
+    read();
+    return onSessionChange(read);
+  }, []);
 
   const sel = servers.find((s) => s.id === selId) ?? servers[0];
   const logCount = sel?.logs.length ?? 0;

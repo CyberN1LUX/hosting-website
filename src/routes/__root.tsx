@@ -14,6 +14,7 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { ThemeProvider, THEME_INIT_SCRIPT } from "@/components/site/theme";
 import { Toaster } from "@/components/ui/sonner";
+import { startAuthSync, takeAfterAuthPath } from "@/lib/api";
 
 function NotFoundComponent() {
   return (
@@ -101,7 +102,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Poppins:wght@400;600;800&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Poppins:wght@400;500;600;800&display=swap",
       },
     ],
   }),
@@ -128,6 +129,16 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const router = useRouter();
+
+  // one listener for the whole app: after Google sign-in, open the page the visitor was heading to
+  useEffect(
+    () =>
+      startAuthSync(() => {
+        void router.navigate({ to: takeAfterAuthPath() ?? "/dashboard" });
+      }),
+    [router],
+  );
 
   return (
     <QueryClientProvider client={queryClient}>

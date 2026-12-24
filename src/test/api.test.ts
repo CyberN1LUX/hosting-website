@@ -36,3 +36,14 @@ describe("servers", () => {
     expect(serverIdFor("My Bot", "a@b.co")).toMatch(/^CX-[0-9A-F]{4}$/);
   });
 });
+
+describe("page opened after Google sign-in", () => {
+  it("only allows the dashboard or the new-server page", async () => {
+    const { safeAfterAuthPath } = await import("@/lib/api");
+    expect(safeAfterAuthPath("/dashboard")).toBe("/dashboard");
+    expect(safeAfterAuthPath("/new")).toBe("/new");
+    expect(safeAfterAuthPath("https://evil.example")).toBeNull();
+    expect(safeAfterAuthPath("//evil.example")).toBeNull();
+    expect(safeAfterAuthPath(null)).toBeNull();
+  });
+});

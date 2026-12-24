@@ -77,7 +77,9 @@ export interface Server {
 export interface Session {
   name: string;
   email: string;
-  provider: "email" | "discord" | "github";
+  provider: "email" | "discord" | "github" | "google";
+  /** Photo from the saved profile, when there is one. */
+  avatarUrl?: string;
 }
 
 export interface NewServerInput {
@@ -393,7 +395,104 @@ export async function createServer(input: NewServerInput): Promise<Server> {
 }
 
 /* ----------------------------------------------------------------- auth */
-// Demo sign-in: nothing is sent anywhere, the "session" is a note in this browser.
+// Google sign-in is real (Lovable Cloud accounts, one saved profile per user).
+// Email, Discord and GitHub are still demo: the "session" is a note in this browser.
+// The backend client is imported on demand so pages and tests that never sign in don't load it.
+
+const SESSION_EVENT = "cx-session-change";
+const AFTER_AUTH_KEY = "cx-after-auth";
+
+function writeSession(session: Session | null): void {
+  try {
+    if (session) window.localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+    else window.localStorage.removeItem(SESSION_KEY);
+  } catch {
+    // storage unavailable: the session lasts for this page only
+  }
+  window.dispatchEvent(new Event(SESSION_EVENT));
+}
+
+/** Runs `fn` whenever someone signs in or out. Returns the unsubscribe. */
+export function onSessionChange(fn: () => void): () => void {
+  window.addEventListener(SESSION_EVENT, fn);
+  return () => window.removeEventListener(SESSION_EVENT, fn);
+}
+
+/** Only same-site paths may be used as the page to open after sign-in. */
+export function safeAfterAuthPath(path: unknown): "/dashboard" | "/new" | null {
+  return path === "/dashboard" || path === "/new" ? path : null;
+}
+
+/**
+ * Starts Google sign-in. Resolves "redirected" when the browser is leaving for Google,
+ * or "signed-in" when the account is already connected (the editor preview does this in a popup).
+ */
+export async function signInWithGoogle(after: "/dashboard" | "/new"): Promise<"redirected" | "signed-in"> {
+  try {
+    window.sessionStorage.setItem(AFTER_AUTH_KEY, after);
+  } catch {
+    // without storage the visitor lands on the home page after Google
+  }
+  const { lovable } = await import("@/integrations/lovable/index");
+  const result = await lovable.auth.signInWithOAuth("google", { redirect_uri: window.location.origin });
+  if (result.error) throw new Error("Google sign-in did not finish. Please try again.");
+  return result.redirected ? "redirected" : "signed-in";
+}
+
+/** The page chosen before leaving for Google; read once. */
+export function takeAfterAuthPath(): "/dashboard" | "/new" | null {
+  try {
+    const path = safeAfterAuthPath(window.sessionStorage.getItem(AFTER_AUTH_KEY));
+    window.sessionStorage.removeItem(AFTER_AUTH_KEY);
+    return path;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Keeps the browser's session note in step with the real account. Call once, from the root.
+ * `onSignedIn` runs after a fresh Google sign-in.
+ */
+export function startAuthSync(onSignedIn: () => void): () => void {
+  let stopped = false;
+  let unsubscribe = () => {};
+  void import("@/integrations/supabase/client").then(({ supabase }) => {
+    if (stopped) return;
+    const { data } = supabase.auth.onAuthStateChange((event, auth) => {
+      if (event === "SIGNED_OUT") {
+        if (getSession()?.provider === "google") writeSession(null);
+        return;
+      }
+      if (event !== "SIGNED_IN" && event !== "INITIAL_SESSION" && event !== "USER_UPDATED") return;
+      const user = auth?.user;
+      if (!user) return;
+      // a reload with the same account is not a new sign-in
+      const fresh = getSession()?.email !== user.email;
+      // never await the backend inside this callback: it holds the auth lock
+      setTimeout(() => {
+        void supabase
+          .from("profiles")
+          .select("display_name, avatar_url, email")
+          .eq("id", user.id)
+          .maybeSingle()
+          .then(({ data: profile }) => {
+            if (stopped) return;
+            const email = profile?.email ?? user.email ?? "";
+            const session: Session = { name: profile?.display_name || email.split("@")[0] || "Google user", email, provider: "google" };
+            if (profile?.avatar_url) session.avatarUrl = profile.avatar_url;
+            writeSession(session);
+            if (fresh) onSignedIn();
+          });
+      }, 0);
+    });
+    unsubscribe = () => data.subscription.unsubscribe();
+  });
+  return () => {
+    stopped = true;
+    unsubscribe();
+  };
+}
 
 export function getSession(): Session | null {
   if (typeof window === "undefined") return null;
@@ -413,18 +512,15 @@ export async function signIn(input: { name?: string; email: string; provider: Se
     email: input.email,
     provider: input.provider,
   };
-  try {
-    window.localStorage.setItem(SESSION_KEY, JSON.stringify(session));
-  } catch {
-    // storage unavailable: the session lasts for this page only
-  }
+  writeSession(session);
   return session;
 }
 
 export async function signOut(): Promise<void> {
-  try {
-    window.localStorage.removeItem(SESSION_KEY);
-  } catch {
-    // ignore
+  const wasGoogle = getSession()?.provider === "google";
+  writeSession(null);
+  if (wasGoogle) {
+    const { supabase } = await import("@/integrations/supabase/client");
+    await supabase.auth.signOut();
   }
 }

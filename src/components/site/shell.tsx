@@ -3,7 +3,7 @@ import { Menu, Moon, Sun, X } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
-import { getSession } from "@/lib/api";
+import { getSession, onSessionChange } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { BubblesCanvas } from "./bubbles-canvas";
 import { LogoMark, Wordmark } from "./logo";
@@ -33,7 +33,9 @@ function Nav() {
   const [open, setOpen] = useState(false);
   const [signedIn, setSignedIn] = useState(false);
   useEffect(() => {
-    setSignedIn(getSession() !== null);
+    const read = () => setSignedIn(getSession() !== null);
+    read();
+    return onSessionChange(read);
   }, []);
   const close = () => setOpen(false);
 

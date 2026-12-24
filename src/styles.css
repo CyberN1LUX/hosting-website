@@ -312,6 +312,41 @@
   .cx-dot-live {
     animation: cx-blink 1.6s ease-in-out infinite;
   }
+  /* Google's own button colours (light and dark themes from its brand rules), not the site accent */
+  .cx-google {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    height: 44px;
+    padding: 0 12px;
+    border-radius: 9999px;
+    border: 1px solid #747775;
+    background: #ffffff;
+    color: #1f1f1f;
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: box-shadow 0.2s, transform 0.2s;
+  }
+  .cx-google:hover {
+    box-shadow: 0 1px 3px rgb(0 0 0 / 0.3);
+  }
+  .cx-google:active {
+    transform: scale(0.98);
+  }
+  .cx-google:disabled {
+    opacity: 0.55;
+    pointer-events: none;
+  }
+  .dark .cx-google {
+    border-color: #8e918f;
+    background: #131314;
+    color: #e3e3e3;
+  }
+
   .cx-field {
     height: 50px;
     width: 100%;
