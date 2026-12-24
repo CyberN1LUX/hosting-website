@@ -4,7 +4,6 @@ import { useEffect, useState, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 import { getSession } from "@/lib/api";
-import { PALETTES, PALETTE_ORDER } from "@/lib/bubbles";
 import { cn } from "@/lib/utils";
 import { BubblesCanvas } from "./bubbles-canvas";
 import { LogoMark, Wordmark } from "./logo";
@@ -15,29 +14,6 @@ const SECTIONS = [
   { hash: "pricing", label: "Pricing" },
   { hash: "status", label: "Status" },
 ] as const;
-
-function PaletteSwatches({ className }: { className?: string }) {
-  const { palette, setPalette } = useTheme();
-  return (
-    <div className={cn("flex items-center gap-1.5", className)} role="group" aria-label="Colour palette">
-      {PALETTE_ORDER.map((p) => (
-        <button
-          key={p}
-          type="button"
-          aria-label={`${PALETTES[p].name} palette`}
-          aria-pressed={palette === p}
-          title={PALETTES[p].name}
-          onClick={() => setPalette(p)}
-          className={cn(
-            "size-5 cursor-pointer rounded-full border-2 border-background transition-transform hover:scale-110",
-            palette === p ? "ring-2 ring-foreground" : "ring-1 ring-line-strong",
-          )}
-          style={{ backgroundColor: PALETTES[p].swatch }}
-        />
-      ))}
-    </div>
-  );
-}
 
 function ThemeToggle() {
   const { theme, toggleTheme } = useTheme();
@@ -85,7 +61,6 @@ function Nav() {
           {links}
         </nav>
         <div className="ml-auto flex items-center gap-2">
-          <PaletteSwatches className="hidden sm:flex" />
           <ThemeToggle />
           <Button asChild variant="ghost" size="sm" className="hidden md:inline-flex">
             {signedIn ? <Link to="/dashboard">Dashboard</Link> : <Link to="/login">Login</Link>}
@@ -113,8 +88,7 @@ function Nav() {
               {signedIn ? "Dashboard" : "Login"}
             </Link>
           </nav>
-          <div className="mt-3 flex items-center justify-between gap-3 px-3">
-            <PaletteSwatches />
+          <div className="mt-3 flex items-center justify-end gap-3 px-3">
             <Button asChild size="sm">
               <Link to="/new" onClick={close}>
                 Deploy Bot

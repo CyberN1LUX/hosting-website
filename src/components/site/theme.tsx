@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { PALETTES, isPaletteName, type PaletteName } from "@/lib/bubbles";
+import { PALETTES, type PaletteName } from "@/lib/bubbles";
 
 export type Theme = "dark" | "light";
 
@@ -11,28 +11,27 @@ interface ThemeValue {
   /** The visitor prefers reduced motion. */
   reduced: boolean;
   toggleTheme: () => void;
-  setPalette: (p: PaletteName) => void;
 }
 
-const THEME_KEY = "cx-theme";
-const PALETTE_KEY = "cx-palette";
+/** The one site colour. The owner chose to keep it fixed, so visitors cannot change it. */
+export const SITE_PALETTE: PaletteName = "cobalt";
 
-/** Runs before paint so a saved light theme or palette never flashes. */
-export const THEME_INIT_SCRIPT = `try{var d=document.documentElement,t=localStorage.getItem("${THEME_KEY}"),p=localStorage.getItem("${PALETTE_KEY}");if(t==="light")d.classList.remove("dark");if(p)d.dataset.palette=p}catch(e){}`;
+const THEME_KEY = "cx-theme";
+
+/** Runs before paint so a saved light theme never flashes. */
+export const THEME_INIT_SCRIPT = `try{var d=document.documentElement,t=localStorage.getItem("${THEME_KEY}");if(t==="light")d.classList.remove("dark");d.dataset.palette="${SITE_PALETTE}"}catch(e){}`;
 
 const Ctx = createContext<ThemeValue | null>(null);
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  // Dark + Cobalt is what the server renders; saved choices are applied after mount.
+  // Dark is what the server renders; a saved light theme is applied after mount.
   const [theme, setTheme] = useState<Theme>("dark");
-  const [palette, setPaletteState] = useState<PaletteName>("cobalt");
+  const palette = SITE_PALETTE;
   const [reduced, setReduced] = useState(false);
 
   useEffect(() => {
     try {
       if (localStorage.getItem(THEME_KEY) === "light") setTheme("light");
-      const p = localStorage.getItem(PALETTE_KEY);
-      if (isPaletteName(p)) setPaletteState(p);
     } catch {
       // storage unavailable: keep defaults
     }
@@ -61,18 +60,9 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  const setPalette = useCallback((p: PaletteName) => {
-    setPaletteState(p);
-    try {
-      localStorage.setItem(PALETTE_KEY, p);
-    } catch {
-      // ignore
-    }
-  }, []);
-
   const value = useMemo<ThemeValue>(
-    () => ({ theme, palette, colors: PALETTES[palette].colors, reduced, toggleTheme, setPalette }),
-    [theme, palette, reduced, toggleTheme, setPalette],
+    () => ({ theme, palette, colors: PALETTES[palette].colors, reduced, toggleTheme }),
+    [theme, palette, reduced, toggleTheme],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
