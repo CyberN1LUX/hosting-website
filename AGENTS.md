@@ -28,3 +28,8 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+
+- Every data call the UI makes goes through `src/lib/api.ts` (mock data today). Why: a real backend can replace the function bodies later without touching pages.
+- Site-wide pieces (frame, nav, footer, logo, bubbles, theme) live in `src/components/site/`; home page sections in `src/components/site/home/`. Why: routes stay thin.

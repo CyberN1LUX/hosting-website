@@ -1,0 +1,6 @@
+[
+ {"capability":"code","source":"enaz-community-preview-main.zip (earlier Lovable project, TanStack Start)","outcome":"migrate","status":"verified","next_action":"none"},
+ {"capability":"schema, records, auth identities, authorization, uploaded files, external providers, public endpoints, webhooks, schedules, secrets","source":"none detected (frontend only, mock data in src/lib/api.ts; DISCORD_TOKEN/TELEGRAM_TOKEN appear only as docs sample text)","outcome":"not applicable","status":"verified","next_action":"none"},
+ {"capability":"cutover","source":"-","outcome":"not applicable","status":"verified","next_action":"none"},
+ {"capability":"verification","source":"-","outcome":"build + tests + browser check","status":"verified","next_action":"none"}
+]
